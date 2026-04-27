@@ -4,11 +4,43 @@ export async function GET(request: Request) {
     const location = searchParams.get("location");
     const unit = searchParams.get("unit");
 
+    if (!location) {
+      return new Response(JSON.stringify({ error: "Location is required" }), {
+        status: 400,
+      });
+    }
+
     // 1. Get coordinates for the city
     const geoRes = await fetch(
-      `https://nominatim.openstreetmap.org/search?q=${location}&format=json`
+      `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(
+        location
+      )}&format=json`,
+      {
+        headers: {
+          "User-Agent": "openai-responses-starter-app/1.0",
+          Accept: "application/json",
+        },
+      }
     );
-    const geoData = await geoRes.json();
+    const geoText = await geoRes.text();
+
+    if (!geoRes.ok) {
+      console.error("Geocoding error:", geoRes.status, geoText);
+      return new Response(JSON.stringify({ error: "Unable to geocode location" }), {
+        status: 502,
+      });
+    }
+
+    let geoData: Array<{ lat: string; lon: string }>;
+    try {
+      geoData = JSON.parse(geoText);
+    } catch (error) {
+      console.error("Invalid geocoding response:", geoText, error);
+      return new Response(
+        JSON.stringify({ error: "Invalid geocoding response" }),
+        { status: 502 }
+      );
+    }
 
     if (!geoData.length) {
       return new Response(JSON.stringify({ error: "Invalid location" }), {
@@ -25,11 +57,31 @@ export async function GET(request: Request) {
       }`
     );
 
+    const weatherText = await weatherRes.text();
+
     if (!weatherRes.ok) {
-      throw new Error("Failed to fetch weather data");
+      console.error("Weather API error:", weatherRes.status, weatherText);
+      return new Response(
+        JSON.stringify({ error: "Failed to fetch weather data" }),
+        { status: 502 }
+      );
     }
 
-    const weather = await weatherRes.json();
+    let weather: {
+      hourly: {
+        time: string[];
+        temperature_2m: number[];
+      };
+    };
+    try {
+      weather = JSON.parse(weatherText);
+    } catch (error) {
+      console.error("Invalid weather response:", weatherText, error);
+      return new Response(
+        JSON.stringify({ error: "Invalid weather response" }),
+        { status: 502 }
+      );
+    }
 
     // 3. Get current UTC time in ISO format
     const now = new Date();
