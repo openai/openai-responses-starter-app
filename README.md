@@ -27,7 +27,14 @@ This app is meant to be used as a starting point to build a conversational assis
    - If you're new to the OpenAI API, [sign up for an account](https://platform.openai.com/signup).
    - Follow the [Quickstart](https://platform.openai.com/docs/quickstart) to retrieve your API key.
 
-2. **Set the OpenAI API key:**
+2. **Clone the repository:**
+
+   ```bash
+   git clone https://github.com/openai/openai-responses-starter-app.git
+   cd openai-responses-starter-app
+   ```
+
+3. **Set the OpenAI API key:**
 
    2 options:
 
@@ -36,12 +43,6 @@ This app is meant to be used as a starting point to build a conversational assis
 
    ```bash
    OPENAI_API_KEY=<your_api_key>
-   ```
-
-3. **Clone the Repository:**
-
-   ```bash
-   git clone https://github.com/openai/openai-responses-starter-app.git
    ```
 
 4. **Install dependencies:**
@@ -68,7 +69,7 @@ You can configure these tools directly from the UI, but some tools require addit
 
 ### Built-in tools
 
-We have several out-of-the-box tools available to use with the Responses API. This demo app implements and allows to configure directly from the UI the following tools:
+We have several out-of-the-box tools available to use with the Responses API. This demo app implements the following tools and lets you configure them directly from the UI:
 
 - File search, to allow the model to access your files in a vector store
 - Web search, to allow the model to search the web
@@ -88,7 +89,7 @@ This demo app comes with example functions, `get_weather` and `get_joke`. You ca
 
 This app shows how you can use OpenAI's 1P connectors to integrate with Google and let the assistant read your calendar and email inbox. The app performs a secure OAuth flow in your browser, stores tokens per session, and attaches the Google connector to the Responses API tools list with your access token.
 
-To test this instructions, read the instructions below to set up the Google OAuth 2.0 client and enable the Google Calendar and Gmail APIs.
+To test this integration, follow the instructions below to set up the Google OAuth 2.0 client and enable the Google Calendar and Gmail APIs.
 
 Learn more about the available 1P connectors in [our documentation](https://platform.openai.com/docs/guides/tools-connectors-mcp#connectors).
 
@@ -133,7 +134,7 @@ The model should use the web search tool to fetch the temperatures and then use 
 
 ### Try file search
 
-- Save PDF files, for examples blog posts (you can use [this one](https://openai.com/index/new-tools-and-features-in-the-responses-api/), then print the page and use the "Save as PDF" option)
+- Save PDF files, for example blog posts (you can use [this one](https://openai.com/index/new-tools-and-features-in-the-responses-api/), then print the page and use the "Save as PDF" option)
 - Create a new vector store and upload the PDF file(s)
 - Enable file search and ask the model a question which can be answered by the PDF file(s), for example:
   > "What's new with the Responses API?"
