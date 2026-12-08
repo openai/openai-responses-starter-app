@@ -105,13 +105,13 @@ Learn more about the available 1P connectors in [our documentation](https://plat
    - Google Calendar API
    - Gmail API
 
-3. Configure data access scopes in Google Auth Platform to match what you need. This demo uses:
+3. In Google Auth Platform, configure the identity and read-only data scopes that this demo requests:
 
    - `openid`
    - `email`
    - `profile`
-   - `https://www.googleapis.com/auth/calendar.events`
-   - `https://www.googleapis.com/auth/gmail.modify`
+   - `https://www.googleapis.com/auth/calendar.events.readonly`
+   - `https://www.googleapis.com/auth/gmail.readonly`
 
 4. Create `.env.local` (you can copy `.env.example`) at the project root and add:
 
@@ -120,6 +120,8 @@ Learn more about the available 1P connectors in [our documentation](https://plat
    GOOGLE_CLIENT_SECRET="your-google-client-secret"
    GOOGLE_REDIRECT_URI="http://localhost:3000/api/google/callback"
    ```
+
+   `GOOGLE_REDIRECT_URI` is optional for the default local URL. If you run on a different port, register that callback URL in Google Cloud and set `GOOGLE_REDIRECT_URI` to the same URL.
 
 ## Demo flows
 
