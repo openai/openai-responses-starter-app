@@ -54,9 +54,8 @@ export default function GoogleIntegrationPanel() {
                 </TooltipTrigger>
                 <TooltipContent>
                   <p>
-                    GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and
-                    GOOGLE_REDIRECT_URI must be set in .env.local to use the
-                    Google Integration.
+                    GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set in
+                    .env.local to use the Google integration.
                   </p>
                 </TooltipContent>
               </Tooltip>
