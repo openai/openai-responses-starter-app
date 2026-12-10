@@ -103,7 +103,7 @@ export const handleTurn = async (
     while (!done) {
       const { value, done: doneReading } = await reader.read();
       done = doneReading;
-      const chunkValue = decoder.decode(value);
+      const chunkValue = decoder.decode(value, { stream: !doneReading });
       buffer += chunkValue;
 
       const lines = buffer.split("\n\n");
