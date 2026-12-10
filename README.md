@@ -82,7 +82,12 @@ The UI allows you to configure a public MCP server to use with the Responses API
 
 ### Custom functions
 
-This demo app comes with example functions, `get_weather` and `get_joke`. You can add your own functions to the `config/functions.ts` file.
+The app includes `get_weather` and `get_joke`. To add a function such as `get_demo_status`:
+
+1. In [config/tools-list.ts](config/tools-list.ts), add an entry to `toolsList` with the name `get_demo_status`, a description, and its parameters. The Tools panel and the request to the model both use this list.
+2. In [config/functions.ts](config/functions.ts), register the handler under the same `get_demo_status` key in `functionsMap`. The handler receives the arguments as an object. Add an API route only if the handler needs server-side work.
+
+The **Functions** switch in the Tools panel is on by default. Turning it off omits these functions from the request.
 
 ### Google integration
 
