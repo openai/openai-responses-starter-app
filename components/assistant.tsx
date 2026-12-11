@@ -28,6 +28,8 @@ export default function Assistant() {
       await processMessages();
     } catch (error) {
       console.error("Error processing message:", error);
+    } finally {
+      setAssistantLoading(false);
     }
   };
 
