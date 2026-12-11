@@ -74,7 +74,7 @@ export type Item =
 export const handleTurn = async (
   messages: any[],
   toolsState: ToolsState,
-  onMessage: (data: any) => void
+  onMessage: (data: any) => void | Promise<void>
 ) => {
   try {
     const { googleIntegrationEnabled } = useToolsStore.getState();
@@ -117,7 +117,7 @@ export const handleTurn = async (
             break;
           }
           const data = JSON.parse(dataStr);
-          onMessage(data);
+          await onMessage(data);
         }
       }
     }
@@ -127,7 +127,7 @@ export const handleTurn = async (
       const dataStr = buffer.slice(6);
       if (dataStr !== "[DONE]") {
         const data = JSON.parse(dataStr);
-        onMessage(data);
+        await onMessage(data);
       }
     }
   } catch (error) {
@@ -148,7 +148,26 @@ export const processMessages = async () => {
 
   const allConversationItems = conversationItems;
 
-  let assistantMessageContent = "";
+  // Stream into the display only. output_item.done records the API item once.
+  const streamedContent = new Map<string, ContentItem>();
+  const getAssistantContent = (id: string, initial?: ContentItem) => {
+    let content = streamedContent.get(id);
+    if (!content) {
+      content = { type: "output_text", text: initial?.text ?? "" };
+      if (initial?.annotations?.length) {
+        content.annotations = initial.annotations.map(normalizeAnnotation);
+      }
+      streamedContent.set(id, content);
+      chatMessages.push({
+        type: "message",
+        role: "assistant",
+        id,
+        content: [content],
+      });
+    }
+    return content;
+  };
+
   let functionArguments = "";
   // For streaming MCP tool call arguments
   let mcpArguments = "";
@@ -162,42 +181,15 @@ export const processMessages = async () => {
         case "response.output_text.annotation.added": {
           const { delta, item_id, annotation } = data;
 
-          let partial = "";
+          const content = getAssistantContent(item_id);
           if (typeof delta === "string") {
-            partial = delta;
+            content.text = (content.text ?? "") + delta;
           }
-          assistantMessageContent += partial;
-
-          // If the last message isn't an assistant message, create a new one
-          const lastItem = chatMessages[chatMessages.length - 1];
-          if (
-            !lastItem ||
-            lastItem.type !== "message" ||
-            lastItem.role !== "assistant" ||
-            (lastItem.id && lastItem.id !== item_id)
-          ) {
-            chatMessages.push({
-              type: "message",
-              role: "assistant",
-              id: item_id,
-              content: [
-                {
-                  type: "output_text",
-                  text: assistantMessageContent,
-                },
-              ],
-            } as MessageItem);
-          } else {
-            const contentItem = lastItem.content[0];
-            if (contentItem && contentItem.type === "output_text") {
-              contentItem.text = assistantMessageContent;
-              if (annotation) {
-                contentItem.annotations = [
-                  ...(contentItem.annotations ?? []),
-                  normalizeAnnotation(annotation),
-                ];
-              }
-            }
+          if (annotation) {
+            content.annotations = [
+              ...(content.annotations ?? []),
+              normalizeAnnotation(annotation),
+            ];
           }
 
           setChatMessages([...chatMessages]);
@@ -215,32 +207,8 @@ export const processMessages = async () => {
           // Handle differently depending on the item type
           switch (item.type) {
             case "message": {
-              const text = item.content?.text || "";
-              const annotations =
-                item.content?.annotations?.map(normalizeAnnotation) || [];
-              chatMessages.push({
-                type: "message",
-                role: "assistant",
-                content: [
-                  {
-                    type: "output_text",
-                    text,
-                    ...(annotations.length > 0 ? { annotations } : {}),
-                  },
-                ],
-              });
-              conversationItems.push({
-                role: "assistant",
-                content: [
-                  {
-                    type: "output_text",
-                    text,
-                    ...(annotations.length > 0 ? { annotations } : {}),
-                  },
-                ],
-              });
+              getAssistantContent(item.id, item.content?.[0] ?? item.content);
               setChatMessages([...chatMessages]);
-              setConversationItems([...conversationItems]);
               break;
             }
             case "function_call": {

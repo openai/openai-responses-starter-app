@@ -12,7 +12,7 @@ import useConversationStore from "@/stores/useConversationStore";
 
 interface ChatProps {
   items: Item[];
-  onSendMessage: (message: string) => void;
+  onSendMessage: (message: string) => Promise<void>;
   onApprovalResponse: (approve: boolean, id: string) => void;
 }
 
@@ -31,15 +31,27 @@ const Chat: React.FC<ChatProps> = ({
     itemsEndRef.current?.scrollIntoView({ behavior: "instant" });
   };
 
+  // The loading indicator disappears on the first item, before the turn ends.
+  const [isSending, setIsSending] = useState(false);
+  const sendMessage = useCallback(async () => {
+    if (isSending || !inputMessageText.trim()) return;
+    setIsSending(true);
+    setinputMessageText("");
+    try {
+      await onSendMessage(inputMessageText);
+    } finally {
+      setIsSending(false);
+    }
+  }, [isSending, inputMessageText, onSendMessage]);
+
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
       if (event.key === "Enter" && !event.shiftKey && !isComposing) {
         event.preventDefault();
-        onSendMessage(inputMessageText);
-        setinputMessageText("");
+        void sendMessage();
       }
     },
-    [onSendMessage, inputMessageText, isComposing]
+    [sendMessage, isComposing]
   );
 
   useEffect(() => {
@@ -101,13 +113,10 @@ const Chat: React.FC<ChatProps> = ({
                     />
                   </div>
                   <button
-                    disabled={!inputMessageText}
+                    disabled={isSending || !inputMessageText.trim()}
                     data-testid="send-button"
                     className="flex size-8 items-end justify-center rounded-full bg-black text-white transition-colors hover:opacity-70 focus-visible:outline-none focus-visible:outline-black disabled:bg-[#D7D7D7] disabled:text-[#f4f4f4] disabled:hover:opacity-100"
-                  onClick={() => {
-                      onSendMessage(inputMessageText);
-                      setinputMessageText("");
-                    }}
+                    onClick={sendMessage}
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
