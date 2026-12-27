@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import useToolsStore from "@/stores/useToolsStore";
 import FileUpload from "@/components/file-upload";
+import { retrieveVectorStore } from "@/lib/vector-store";
 import { Input } from "./ui/input";
 import { CircleX } from "lucide-react";
 import { TooltipContent, TooltipTrigger } from "./ui/tooltip";
@@ -20,16 +21,15 @@ export default function FileSearchSetup() {
   };
 
   const handleAddStore = async (storeId: string) => {
-    if (storeId.trim()) {
-      const newStore = await fetch(
-        `/api/vector_stores/retrieve_store?vector_store_id=${storeId}`
-      ).then((res) => res.json());
-      if (newStore.id) {
+    try {
+      const newStore = await retrieveVectorStore(storeId);
+      if (newStore) {
         console.log("Retrieved store:", newStore);
         setVectorStore(newStore);
-      } else {
-        alert("Vector store not found");
       }
+    } catch (error) {
+      console.error("Error retrieving vector store:", error);
+      alert("Unable to retrieve vector store. Check the ID and try again.");
     }
   };
 
