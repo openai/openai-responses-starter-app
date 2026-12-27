@@ -149,9 +149,6 @@ export const processMessages = async () => {
   const allConversationItems = conversationItems;
 
   let assistantMessageContent = "";
-  let functionArguments = "";
-  // For streaming MCP tool call arguments
-  let mcpArguments = "";
 
   await handleTurn(
     allConversationItems,
@@ -244,7 +241,6 @@ export const processMessages = async () => {
               break;
             }
             case "function_call": {
-              functionArguments += item.arguments || "";
               chatMessages.push({
                 type: "tool_call",
                 tool_type: "function_call",
@@ -279,7 +275,6 @@ export const processMessages = async () => {
               break;
             }
             case "mcp_call": {
-              mcpArguments = item.arguments || "";
               chatMessages.push({
                 type: "tool_call",
                 tool_type: "mcp_call",
@@ -356,71 +351,28 @@ export const processMessages = async () => {
           break;
         }
 
-        case "response.function_call_arguments.delta": {
-          // Streaming arguments delta to show in the chat
-          functionArguments += data.delta || "";
-          let parsedFunctionArguments = {};
-
-          const toolCallMessage = chatMessages.find(
-            (m) => m.id === data.item_id
-          );
-          if (toolCallMessage && toolCallMessage.type === "tool_call") {
-            toolCallMessage.arguments = functionArguments;
-            try {
-              if (functionArguments.length > 0) {
-                parsedFunctionArguments = parse(functionArguments);
-              }
-              toolCallMessage.parsedArguments = parsedFunctionArguments;
-            } catch {
-              // partial JSON can fail parse; ignore
-            }
-            setChatMessages([...chatMessages]);
-          }
-          break;
-        }
-
-        case "response.function_call_arguments.done": {
-          // This has the full final arguments string
-          const { item_id, arguments: finalArgs } = data;
-
-          functionArguments = finalArgs;
-
-          // Mark the tool_call as "completed" and parse the final JSON
-          const toolCallMessage = chatMessages.find((m) => m.id === item_id);
-          if (toolCallMessage && toolCallMessage.type === "tool_call") {
-            toolCallMessage.arguments = finalArgs;
-            toolCallMessage.parsedArguments = parse(finalArgs);
-            toolCallMessage.status = "completed";
-            setChatMessages([...chatMessages]);
-          }
-          break;
-        }
-        // Streaming MCP tool call arguments
+        case "response.function_call_arguments.delta":
         case "response.mcp_call_arguments.delta": {
-          // Append delta to MCP arguments
-          mcpArguments += data.delta || "";
-          let parsedMcpArguments: any = {};
           const toolCallMessage = chatMessages.find(
             (m) => m.id === data.item_id
           );
           if (toolCallMessage && toolCallMessage.type === "tool_call") {
-            toolCallMessage.arguments = mcpArguments;
+            // Deltas from different calls can arrive interleaved.
+            const args = (toolCallMessage.arguments ?? "") + (data.delta ?? "");
+            toolCallMessage.arguments = args;
             try {
-              if (mcpArguments.length > 0) {
-                parsedMcpArguments = parse(mcpArguments);
-              }
-              toolCallMessage.parsedArguments = parsedMcpArguments;
+              toolCallMessage.parsedArguments = args ? parse(args) : {};
             } catch {
-              // partial JSON can fail parse; ignore
+              // Keep the last parsed value until the next delta.
             }
             setChatMessages([...chatMessages]);
           }
           break;
         }
+
+        case "response.function_call_arguments.done":
         case "response.mcp_call_arguments.done": {
-          // Final MCP arguments string received
           const { item_id, arguments: finalArgs } = data;
-          mcpArguments = finalArgs;
           const toolCallMessage = chatMessages.find((m) => m.id === item_id);
           if (toolCallMessage && toolCallMessage.type === "tool_call") {
             toolCallMessage.arguments = finalArgs;
